@@ -163,24 +163,20 @@ Return nil after adding or deleting a command."
      (t
       (read-string "Command: ")))))
 
+;; Terminal's "do script" appends Return.  Use bracketed paste so the
+;; AI prompt treats that Return as submission even on fast input.
 (defconst nbm-ai-command--terminal-script
   "on run argv
   set commandText to item 1 of argv
+  set escChar to ASCII character 27
+  set pastedText to escChar & \"[200~\" & commandText & escChar & \"[201~\"
   tell application id \"com.apple.Terminal\"
     if not (exists front window) then error \"No Terminal window is open\"
-    do script commandText in selected tab of front window
+    do script pastedText in selected tab of front window
     activate
   end tell
-  tell application \"System Events\"
-    set focusDeadline to (current date) + 3
-    repeat until frontmost of application process \"Terminal\"
-      if (current date) > focusDeadline then error \"Timed out waiting for Terminal to receive focus\"
-      delay 0.01
-    end repeat
-    key code 36
-  end tell
 end run"
-  "AppleScript used to send and submit text in Terminal.")
+  "AppleScript used to paste and submit text in the selected Terminal tab.")
 
 (defun nbm-ai-command--send-to-windows-terminal (text)
   "Copy TEXT to the clipboard on Windows."
